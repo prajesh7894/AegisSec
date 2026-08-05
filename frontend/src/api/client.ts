@@ -1,5 +1,5 @@
-// Dynamically load the API URL from environment variables, fallback to local dev
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+// Hardcoded Render URL to bypass conflicting Vercel Environment Variables
+export const API_URL = "https://aegissec-backend.onrender.com/api";
 
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem("aegis_access_token");
