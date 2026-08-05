@@ -1,105 +1,96 @@
 <div align="center">
-  <img src="https://img.shields.io/badge/AegisSec-Security%20Platform-blue?style=for-the-badge&logo=shield" alt="AegisSec Banner" />
-  
-  <br />
-  <br />
-
-  **Enterprise Vulnerability Assessment & Security Operations Platform**
-
-  [![Live Demo](https://img.shields.io/badge/Live_Demo-Available-success?style=flat-square&logo=vercel)](https://aegis-sec-ten.vercel.app/)
-  [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=FastAPI&logoColor=white)]()
-  [![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)]()
-  [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat-square&logo=typescript&logoColor=white)]()
-  [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)]()
-
-  *Built as a portfolio project for an IBM Cybersecurity Internship, demonstrating the ability to architect secure microservices and translate technical security data into business-ready compliance reporting.*
+  <img src="https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/shield-check.svg" alt="Logo" width="80" height="80">
+  <h3 align="center">AegisSec - Advanced Security Assessment Platform</h3>
+  <p align="center">
+    A full-stack, automated vulnerability scanning and reporting platform.
+    <br />
+    <br />
+    <a href="https://aegis-sec-ten.vercel.app"><strong>View Live Demo »</strong></a>
+  </p>
 </div>
 
----
+<!-- BADGES -->
+<div align="center">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+</div>
 
-## 🌟 Live Production Deployment
+<br />
 
-AegisSec operates on a decoupled **Jamstack** architecture in production, ensuring lightning-fast static asset delivery and highly scalable backend task processing.
+## 🛡️ About The Project
 
-- 🖥️ **Frontend App**: [https://aegis-sec-ten.vercel.app/](https://aegis-sec-ten.vercel.app/) (Hosted on Vercel)
-- ⚙️ **Backend API**: Hosted on Railway (Zero-downtime ASGI server)
+AegisSec is a comprehensive, asynchronous web application designed to help security engineers, penetration testers, and IT administrators perform authorized security assessments against network targets. It abstracts away complex command-line scanning tools into a beautiful, intuitive interface.
 
----
+This project was built as a capstone internship project to demonstrate full-stack engineering, asynchronous task processing, and modern UI/UX design.
 
-## 🚀 Key Capabilities
+### ✨ Key Features
 
-| Feature | Description |
-| :--- | :--- |
-| ⚡ **Real-time Async Scanning** | Utilizes Python's `asyncio` for non-blocking TCP port scanning and service banner grabbing, streaming live progress to the frontend via WebSockets. |
-| 📊 **Enterprise Reporting Engine** | Automatically generates professional multi-page PDF reports using `reportlab`, complete with Severity Pie Charts, CVSS v3.1 scoring, and actionable insights. |
-| 🎯 **Threat Intelligence Mapping** | Maps vulnerabilities directly to **OWASP Top 10**, **MITRE ATT&CK** techniques, and **CWE IDs**, allowing analysts to prioritize critical findings. |
-| 🔐 **Secure Authentication** | Implements a robust JWT-based authentication flow with HTTP Bearer tokens, protected React pathways, and strictly enforced CORS rules. |
+*   **Asynchronous Scanning Engine:** Non-blocking port and vulnerability scanning using Python's `asyncio` and background tasks.
+*   **Premium UI/UX:** Built with a modern, light-mode glassmorphism aesthetic, interactive Recharts, and highly responsive TailwindCSS components.
+*   **Automated PDF Reporting:** Instantly generate professional, downloadable PDF reports summarizing risk scores and critical findings.
+*   **Secure Authentication:** JWT-based authentication with bcrypt password hashing and route protection.
+*   **Target Management:** Easily add, track, and manage authorized target infrastructure directly from the dashboard.
 
----
+## 🛠️ Built With
 
-## 📋 Architecture Overview
+**Frontend Engine:**
+*   React 18 + TypeScript
+*   Vite (Build Tool)
+*   Tailwind CSS (Styling & Glassmorphism)
+*   Lucide React (Icons)
+*   Recharts (Data Visualization)
 
-The platform is designed around a modern, scalable decoupled architecture:
+**Backend Engine:**
+*   FastAPI (Python)
+*   SQLAlchemy & Alembic (ORM & Migrations)
+*   SQLite (Database)
+*   ReportLab (PDF Generation)
+*   JWT & Passlib (Security)
 
-1. **Vite + React Frontend (Vercel)**: Serves a highly responsive Single Page Application (SPA). Communicates with the backend via REST for CRUD/Auth operations and WebSockets for live scan streaming. Fully styled with TailwindCSS and Lucide Icons.
-2. **FastAPI Backend (Railway)**: The core engine. Handles asynchronous network requests. The `ScanEngine` uses non-blocking sockets to perform reconnaissance, stores findings in an SQLite relational database via SQLAlchemy, and exposes them securely.
-3. **Automated CI/CD**: Seamless GitHub-to-Cloud deployment pipelines ensure production stability.
+## 🚀 Getting Started Locally
 
----
+To get a local copy up and running, follow these simple steps.
 
-## 💻 Local Development Setup
+### Prerequisites
 
-If you prefer to run the servers locally for development or testing:
+*   Python 3.10+
+*   Node.js 18+
+*   npm
 
-### 1. Backend (FastAPI)
-Open a terminal and navigate to the backend directory:
-```bash
-cd backend
-python -m venv .venv
+### Installation
 
-# Activate Virtual Environment
-# Windows:
-.\.venv\Scripts\activate
-# Mac/Linux:
-source .venv/bin/activate
+1. Clone the repo
+   ```bash
+   git clone https://github.com/prajesh7894/AegisSec.git
+   cd AegisSec
+   ```
 
-# Install dependencies and run
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-*The backend API will be available at `http://localhost:8000`*
+2. **Start the Backend**
+   ```bash
+   cd backend
+   python -m venv venv
+   source venv/Scripts/activate  # (or venv/bin/activate on Mac/Linux)
+   pip install -r requirements.txt
+   alembic upgrade head
+   uvicorn app.main:app --reload
+   ```
 
-### 2. Frontend (React/Vite)
-Open a new terminal and navigate to the frontend directory:
-```bash
-cd frontend
+3. **Start the Frontend** (in a new terminal)
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-# Install dependencies and run
-npm install
-npm run dev
-```
-*The React application will be available at `http://localhost:5173`*
+## 🌐 Live Deployment Architecture
 
----
+AegisSec is deployed using a decoupled, serverless-friendly architecture:
+*   **Frontend Client:** Hosted globally on the Edge via [Vercel](https://vercel.com).
+*   **Backend API:** Hosted as a Python Web Service on [Render](https://render.com).
 
-## 🛠️ Docker Quick Start
+## 📄 License
 
-For isolated testing, you can spin up the entire stack using Docker Compose:
-
-```bash
-git clone https://github.com/your-username/aegissec.git
-cd aegissec
-
-# Copy environment variables
-cp frontend/.env.example frontend/.env
-
-# Build and spin up the containers
-docker compose up --build
-```
-* **Frontend UI**: `http://localhost:8080`
-* **API Documentation**: `http://localhost:8000/docs`
-
----
-
-## ⚠️ Disclaimer
-*AegisSec is an educational and portfolio project. It requires explicit user confirmation that they are authorized to assess a target before initiating a scan. Only scan targets you explicitly own or have written authorization to test.*
+Distributed under the MIT License. See `LICENSE` for more information.
