@@ -1,5 +1,5 @@
-// Hardcoded Railway Production URL to guarantee resolution
-export const API_URL = "https://aegissec-production.up.railway.app/api";
+// Dynamically load the API URL from environment variables, fallback to local dev
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
 
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem("aegis_access_token");
