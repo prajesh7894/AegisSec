@@ -40,6 +40,10 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "aegissec-api"}
 
+    @app.get("/", tags=["health"])
+    def root() -> dict[str, str]:
+        return {"message": "AegisSec API is live!"}
+
     return app
 
 
