@@ -6,15 +6,69 @@
 
 @layer base {
   body {
-    @apply antialiased text-slate-900 bg-slate-50 selection:bg-aegis-accentLight selection:text-slate-900;
+    @apply antialiased text-zinc-900 bg-[#f7f8fa] selection:bg-sky-100 selection:text-sky-900;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html.dark body {
+    @apply text-zinc-100 bg-[#070709] selection:bg-sky-500/30 selection:text-sky-100;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(113, 113, 122, 0.35) transparent;
   }
 }
 
-@layer utilities {
-  .glass-panel {
-    @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-sm;
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  .glass-card {
-    @apply bg-white/60 backdrop-blur-md border border-white/50 shadow-sm hover:shadow-md transition-all duration-300;
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer components {
+  .animate-page-in {
+    animation: fadeSlideIn 0.18s ease-out both;
+  }
+
+  .surface-card {
+    @apply bg-white border border-zinc-200/85 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_16px_-4px_rgba(15,23,42,0.04)] dark:bg-[#101013] dark:border-zinc-800/90 dark:shadow-[0_1px_0_rgba(255,255,255,0.03)_inset,0_12px_28px_-12px_rgba(0,0,0,0.6)];
+  }
+
+  .surface-card-hover {
+    @apply surface-card transition-shadow duration-150 hover:border-zinc-300/90 hover:shadow-[0_4px_16px_-4px_rgba(15,23,42,0.08)] dark:hover:border-zinc-700/90;
+  }
+
+  .surface-subtle {
+    @apply bg-zinc-50/90 border border-zinc-200/75 dark:bg-zinc-900/65 dark:border-zinc-800/80;
+  }
+
+  .input-base {
+    @apply w-full rounded-lg border border-zinc-300/80 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-500 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors focus:border-sky-600 focus:outline-none focus:ring-4 focus:ring-sky-500/15 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:focus:border-sky-400 dark:focus:ring-sky-400/15;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-zinc-800 disabled:pointer-events-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-sky-800 disabled:pointer-events-none disabled:opacity-50 dark:bg-sky-600 dark:hover:bg-sky-500;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-300/80 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors duration-150 hover:bg-zinc-50 hover:border-zinc-300 disabled:pointer-events-none disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:border-zinc-700;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors duration-150 hover:bg-red-700 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-md bg-zinc-200/75 dark:bg-zinc-800/80;
   }
 }

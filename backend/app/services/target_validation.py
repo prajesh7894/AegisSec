@@ -7,6 +7,12 @@ DOMAIN_RE = re.compile(
     r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))+$"
 )
 
+CLOUD_METADATA_NETWORKS = (
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("fe80::/10"),
+    ipaddress.ip_network("0.0.0.0/8"),
+)
+
 
 class TargetValidationError(ValueError):
     pass
@@ -42,3 +48,20 @@ def validate_target(target: str) -> None:
         classify_target(target)
     except TargetValidationError as exc:
         raise ValueError(str(exc)) from exc
+
+
+def is_restricted_ip(ip_str: str, allow_private: bool = True) -> str | None:
+    """Return a rejection reason if an IP is link-local/metadata (or private in prod)."""
+    try:
+        addr = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return None
+
+    for net in CLOUD_METADATA_NETWORKS:
+        if addr in net:
+            return f"Target IP {ip_str} falls in restricted link-local/metadata range ({net})."
+
+    if not allow_private and (addr.is_private or addr.is_loopback or addr.is_reserved or addr.is_multicast):
+        return f"Target IP {ip_str} is a private or loopback address restricted in production mode."
+
+    return None

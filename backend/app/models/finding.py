@@ -36,4 +36,13 @@ class Finding(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
     scan = relationship("Scan", back_populates="findings")
+    triage = relationship("FindingTriage", back_populates="finding", uselist=False, cascade="all, delete-orphan")
+
+    @property
+    def triage_status(self) -> str:
+        return self.triage.status if self.triage else "open"
+
+    @property
+    def triage_note(self) -> str | None:
+        return self.triage.note if self.triage else None
 

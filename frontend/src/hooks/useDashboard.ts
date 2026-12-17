@@ -1,45 +1,33 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { fetchDashboardStats } from "../api/client";
+import type { DashboardStats } from "../types/api";
 
 export function useDashboard() {
-  const [stats, setStats] = useState<{
-    total_scans: number;
-    running_scans: number;
-    completed_scans: number;
-    failed_scans: number;
-    critical_findings: number;
-    high_findings: number;
-    medium_findings: number;
-    low_findings: number;
-  } | null>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const refreshStats = async () => {
+  const refreshStats = useCallback(async () => {
     try {
       const data = await fetchDashboardStats();
       setStats(data);
+      setError("");
     } catch (err: any) {
-      setError(err.message);
+      setError(err?.message || "Failed to load dashboard");
     }
-  };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
     async function init() {
-      try {
-        if (mounted) await refreshStats();
-      } catch (err: any) {
-        if (mounted) setError(err.message);
-      } finally {
-        if (mounted) setLoading(false);
-      }
+      if (mounted) await refreshStats();
+      if (mounted) setLoading(false);
     }
     init();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [refreshStats]);
 
   return { stats, loading, error, refreshStats };
 }

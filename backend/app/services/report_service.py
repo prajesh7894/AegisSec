@@ -1,70 +1,110 @@
-import json
 from datetime import UTC, datetime
+import html
+import json
+
 from app.models.scan import Scan
+
+OWASP_CONTROLS = [
+    ("A01", "Broken Access Control (OWASP A01:2021)"),
+    ("A02", "Cryptographic Failures (OWASP A02:2021)"),
+    ("A05", "Security Misconfiguration (OWASP A05:2021)"),
+    ("A06", "Vulnerable Components (OWASP A06:2021)"),
+    ("A07", "Identification & Auth Failures (OWASP A07:2021)"),
+    ("A08", "Software & Data Integrity (OWASP A08:2021)"),
+]
+
+
+def compute_owasp_compliance(scan: Scan) -> list[dict[str, str | int]]:
+    active = [
+        f
+        for f in scan.findings
+        if f.severity != "info" and getattr(f, "triage_status", "open") not in {"resolved", "accepted_risk"}
+    ]
+    rows: list[dict[str, str | int]] = []
+    for prefix, label in OWASP_CONTROLS:
+        matches = [f for f in active if (f.owasp or "").startswith(prefix)]
+        has_severe = any(f.severity in {"critical", "high"} for f in matches)
+        status = "PASS" if not matches else ("FAIL" if has_severe else "ATTENTION")
+        rows.append({"control": label, "status": status, "open_findings": len(matches)})
+    return rows
+
 
 def build_json_report(scan: Scan) -> str:
     payload = {
         "metadata": {
             "target": scan.target.value if scan.target else "Unknown",
             "scan_id": scan.id,
-            "generated_at": datetime.now(UTC).isoformat()
+            "generated_at": datetime.now(UTC).isoformat(),
         },
         "executive_summary": f"Assessment for {scan.name} completed with risk score {scan.risk_score}.",
         "risk_rating": scan.risk_score,
+        "owasp_compliance": compute_owasp_compliance(scan),
         "finding_summary": [
             {
-                "title": finding.title, 
-                "severity": finding.severity, 
+                "title": finding.title,
+                "severity": finding.severity,
                 "cvss": finding.cvss,
-                "remediation_priority": finding.remediation_priority
+                "triage_status": getattr(finding, "triage_status", "open"),
+                "triage_note": getattr(finding, "triage_note", None),
+                "remediation_priority": finding.remediation_priority,
             }
             for finding in scan.findings
         ],
         "technical_details": [
             {
                 "title": finding.title,
+                "severity": finding.severity,
+                "cvss": finding.cvss,
+                "triage_status": getattr(finding, "triage_status", "open"),
+                "triage_note": getattr(finding, "triage_note", None),
                 "description": finding.description,
                 "evidence": finding.evidence,
                 "recommendation": finding.recommendation,
                 "mappings": {
                     "owasp": finding.owasp,
                     "mitre_attack": finding.mitre_attack,
-                    "cwe": finding.cwe
-                }
+                    "cwe": finding.cwe,
+                },
             }
             for finding in scan.findings
         ],
-        "appendix": {"platform": "AegisSec Enterprise", "authorized_use_only": True},
+        "appendix": {"platform": "AegisSec Enterprise v2.0", "authorized_use_only": True},
     }
     return json.dumps(payload, indent=2)
 
 
 def build_html_report(scan: Scan) -> str:
+    compliance_rows = "".join(
+        f"<tr><td>{html.escape(str(row['control']))}</td><td><strong>{html.escape(str(row['status']))}</strong></td><td>{row['open_findings']}</td></tr>"
+        for row in compute_owasp_compliance(scan)
+    )
     findings = "".join(
         f"""
         <li>
-            <strong>{finding.title} ({finding.severity.upper()})</strong><br/>
-            <em>CVSS 3.1:</em> {finding.cvss} | <em>Priority:</em> {finding.remediation_priority}<br/>
-            <em>Mappings:</em> {finding.owasp or "N/A"} / {finding.mitre_attack or "N/A"} / {finding.cwe or "N/A"}<br/>
-            <p><strong>Description:</strong> {finding.description}</p>
-            <p><strong>Evidence:</strong> <pre>{finding.evidence or "N/A"}</pre></p>
-            <p><strong>Recommendation:</strong> {finding.recommendation}</p>
+            <strong>{html.escape(finding.title)} ({html.escape(finding.severity.upper())})</strong>
+            — <em>Status: {html.escape(getattr(finding, "triage_status", "open").upper())}</em><br/>
+            <em>CVSS 3.1:</em> {finding.cvss} | <em>Priority:</em> {html.escape(finding.remediation_priority or "N/A")}<br/>
+            <em>Mappings:</em> {html.escape(finding.owasp or "N/A")} / {html.escape(finding.mitre_attack or "N/A")} / {html.escape(finding.cwe or "N/A")}<br/>
+            <p><strong>Description:</strong> {html.escape(finding.description)}</p>
+            <p><strong>Evidence:</strong> <pre>{html.escape(finding.evidence or "N/A")}</pre></p>
+            <p><strong>Recommendation:</strong> {html.escape(finding.recommendation)}</p>
         </li>
         <hr/>
         """
         for finding in scan.findings
     )
-    
-    target_val = scan.target.value if scan.target else "Unknown"
-    
+
+    target_val = html.escape(scan.target.value if scan.target else "Unknown")
+    scan_name = html.escape(scan.name)
+
     return (
-        "<html><body style='font-family: sans-serif; max-width: 800px; margin: auto;'>"
-        f"<h1 style='color: #1e3a8a;'>AegisSec Enterprise Report: {scan.name}</h1>"
-        f"<h2>Executive Summary</h2>"
-        f"<p>Target: <strong>{target_val}</strong></p>"
-        f"<p>Overall Risk Score: <strong>{scan.risk_score}/100</strong></p>"
+        "<html><body style='font-family: Inter, sans-serif; max-width: 860px; margin: 24px auto; color: #09090b;'>"
+        f"<h1 style='color: #0284c7;'>AegisSec Security Assessment Report: {scan_name}</h1>"
+        "<h2>Executive Summary</h2>"
+        f"<p>Target: <strong>{target_val}</strong> | Overall Risk Score: <strong>{scan.risk_score}/100</strong></p>"
+        "<h2>OWASP Top 10:2021 Compliance Readiness</h2>"
+        f"<table border='1' cellpadding='6' cellspacing='0' style='border-collapse: collapse; width: 100%;'><tr><th>Control</th><th>Status</th><th>Active Findings</th></tr>{compliance_rows}</table>"
         f"<h2>Detailed Technical Findings</h2><ul>{findings}</ul>"
-        "<h2>Appendix</h2><p>Generated by AegisSec AI Platform. Authorized use only.</p>"
+        "<h2>Appendix</h2><p>Generated by AegisSec Enterprise Platform v2.0. Authorized use only.</p>"
         "</body></html>"
     )
-

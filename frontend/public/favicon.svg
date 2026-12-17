@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="aegisBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="aegisShieldFill" x1="16" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="aegisStroke" x1="16" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#aegisBg)"/>
+  <rect x="1.25" y="1.25" width="61.5" height="61.5" rx="14.75" stroke="url(#aegisStroke)" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path
+    d="M32 11L49 18.2V31.5C49 42.4 41.7 50.2 32 53.5C22.3 50.2 15 42.4 15 31.5V18.2L32 11Z"
+    fill="url(#aegisShieldFill)"
+    stroke="url(#aegisStroke)"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M32 18.5L42.5 40.5H36.8L32 30L27.2 40.5H21.5L32 18.5Z"
+    fill="#f8fafc"
+  />
+  <path d="M32 34.5L35.2 38.2L32 42L28.8 38.2L32 34.5Z" fill="#38bdf8"/>
+</svg>

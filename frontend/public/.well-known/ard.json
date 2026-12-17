@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agenticresourcediscovery.org/schemas/v0.91/ard.json",
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "AegisSec Enterprise",
+    "identifier": "aegis-sec-ten.vercel.app",
+    "documentationUrl": "https://aegis-sec-ten.vercel.app/llms.txt"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:aegis-sec-ten.vercel.app:app:security-console",
+      "displayName": "AegisSec Vulnerability & Attack Surface Console",
+      "type": "text/html",
+      "url": "https://aegis-sec-ten.vercel.app/",
+      "description": "Authorized security assessment platform supporting concurrent TCP port scanning, TLS certificate audits, HTTP header security checks, DNS/RDAP enumeration, NIST NVD CVE correlation, and OWASP readiness reporting.",
+      "representativeQueries": [
+        "Run a security assessment on an authorized domain or web application",
+        "Inspect TLS certificate expiry, cipher suite, and HTTP security headers",
+        "Export an executive PDF or CSV vulnerability report with OWASP mapping"
+      ]
+    }
+  ]
+}

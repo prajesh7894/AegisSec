@@ -1,22 +1,40 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routers import auth, dashboard, logs, profile, reports, scans, users, targets as targets_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import InMemoryRateLimitMiddleware
+import app.models  # noqa: F401 - ensure all models register before create_all
 from app.db.session import Base, engine
+
+logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
     configure_logging()
     Base.metadata.create_all(bind=engine)
 
+    if settings.environment == "production" and settings.jwt_secret_key == "change-me-in-production":
+        logger.warning("Running in production with the default jwt_secret_key; set JWT_SECRET_KEY in environment.")
+
     app = FastAPI(
         title="AegisSec API",
         description="Authorized security assessment operations platform.",
-        version="0.1.0",
+        version="0.3.0",
     )
+
+    @app.middleware("http")
+    async def security_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if request.url.path.startswith("/api/auth"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     app.add_middleware(
         CORSMiddleware,

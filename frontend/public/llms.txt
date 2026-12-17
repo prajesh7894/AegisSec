@@ -1,0 +1,10 @@
+# AegisSec Enterprise
+
+> Authorized external security assessment, attack surface discovery, TLS/HTTP/CVE auditing, and OWASP Top 10 readiness reporting platform.
+
+## Core Platform Capabilities
+
+- [Security Overview](https://aegis-sec-ten.vercel.app/): Live telemetry runner, risk score trend analytics, and non-destructive assessment launcher.
+- [Assets & Targets](https://aegis-sec-ten.vercel.app/targets): Authorized domains, URLs, and IPv4/IPv6 asset inventory with latest risk posture.
+- [Scan Reports](https://aegis-sec-ten.vercel.app/reports): Interactive findings triage, analyst notes, 5-axis posture radar, and PDF/CSV/JSON/HTML exports.
+- [Account & Security](https://aegis-sec-ten.vercel.app/settings): Operator profile, credential rotation, and authentication audit log.

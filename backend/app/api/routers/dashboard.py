@@ -1,22 +1,24 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.finding import Finding
 from app.models.scan import Scan, ScanStatus
-from app.models.user import User
-from app.schemas.dashboard import DashboardStats
+from app.models.user import User, UserRole
+from app.schemas.dashboard import DashboardStats, TrendPoint
 
 router = APIRouter()
 
 
 @router.get("", response_model=DashboardStats)
 def stats(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> DashboardStats:
+    is_admin = current_user.role == UserRole.admin.value
+
     def scan_count(status: str | None = None) -> int:
         statement = select(func.count()).select_from(Scan)
-        if current_user.role != "admin":
+        if not is_admin:
             statement = statement.where(Scan.owner_id == current_user.id)
         if status:
             statement = statement.where(Scan.status == status)
@@ -29,16 +31,39 @@ def stats(current_user: User = Depends(get_current_user), db: Session = Depends(
             .join(Scan)
             .where(Finding.severity == severity)
         )
-        if current_user.role != "admin":
+        if not is_admin:
             statement = statement.where(Scan.owner_id == current_user.id)
         return int(db.scalar(statement) or 0)
 
-    def get_historical_trend() -> list[dict]:
-        statement = select(Scan.created_at, Scan.risk_score).where(Scan.status == ScanStatus.completed.value).order_by(Scan.created_at.asc()).limit(10)
-        if current_user.role != "admin":
+    def get_average_risk() -> int:
+        statement = select(func.avg(Scan.risk_score)).where(Scan.status == ScanStatus.completed.value)
+        if not is_admin:
             statement = statement.where(Scan.owner_id == current_user.id)
-        scans = db.execute(statement).all()
-        return [{"date": str(s[0].date()), "risk_score": s[1]} for s in scans]
+        avg_val = db.scalar(statement)
+        return round(float(avg_val)) if avg_val is not None else 0
+
+    def get_historical_trend() -> list[TrendPoint]:
+        statement = (
+            select(Scan)
+            .options(selectinload(Scan.target))
+            .where(Scan.status == ScanStatus.completed.value)
+            .order_by(Scan.created_at.desc(), Scan.id.desc())
+            .limit(10)
+        )
+        if not is_admin:
+            statement = statement.where(Scan.owner_id == current_user.id)
+        scans = list(db.scalars(statement).all())
+        scans.reverse()
+        return [
+            TrendPoint(
+                date=s.created_at.strftime("%b %d %H:%M"),
+                risk_score=s.risk_score,
+                label=f"#{s.id}",
+                target=s.target_value,
+                scan_id=s.id,
+            )
+            for s in scans
+        ]
 
     return DashboardStats(
         total_scans=scan_count(),
@@ -49,6 +74,7 @@ def stats(current_user: User = Depends(get_current_user), db: Session = Depends(
         high_findings=severity_count("high"),
         medium_findings=severity_count("medium"),
         low_findings=severity_count("low"),
-        historical_trend=get_historical_trend()
+        info_findings=severity_count("info"),
+        average_risk_score=get_average_risk(),
+        historical_trend=get_historical_trend(),
     )
-
