@@ -351,7 +351,7 @@ async def resolve_host(host: str) -> list[str]:
     try:
         infos = await asyncio.wait_for(
             loop.getaddrinfo(host, None, type=socket.SOCK_STREAM),
-            timeout=3.0,
+            timeout=5.0,
         )
         seen: list[str] = []
         for info in infos:

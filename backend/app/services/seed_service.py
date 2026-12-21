@@ -35,8 +35,8 @@ def seed_sample_data_for_user(db: Session, user: User) -> dict[str, int]:
     target_specs = [
         ("https://aegis-sec-ten.vercel.app", "url"),
         ("https://aegissec-backend.onrender.com", "url"),
-        ("api.cloudvault-demo.io", "domain"),
-        ("portal.nexusbank-staging.dev", "domain"),
+        ("example.com", "domain"),
+        ("scanme.nmap.org", "domain"),
     ]
 
     targets: dict[str, Target] = {}
@@ -91,84 +91,83 @@ def seed_sample_data_for_user(db: Session, user: User) -> dict[str, int]:
             ],
         },
         {
-            "target": "portal.nexusbank-staging.dev",
-            "name": "Staging Banking Portal Deep Probe",
+            "target": "scanme.nmap.org",
+            "name": "Public Authorized Perimeter Probe",
             "days_ago": 5,
-            "risk_score": 82,
+            "risk_score": 68,
             "findings": [
                 {
-                    "title": "Exposed Administrative Redis Port (6379/TCP)",
-                    "severity": "critical",
-                    "cvss": 9.8,
+                    "title": "Public SSH Service Reachable (22/TCP)",
+                    "severity": "medium",
+                    "cvss": 5.3,
                     "owasp": "A01:2021 Broken Access Control",
-                    "mitre_attack": "T1190 Exploit Public-Facing Application",
+                    "mitre_attack": "T1133 External Remote Services",
                     "cwe": "CWE-284",
-                    "remediation_priority": "Urgent (P0)",
+                    "remediation_priority": "Immediate (P1)",
                     "triage_status": "in_progress",
-                    "triage_note": "Security group rule restricting 6379/TCP to VPC CIDR queued in Terraform.",
-                    "evidence": "TCP connect 6379/open -> Banner response: -NOAUTH Authentication required / Redis 6.0.16",
-                    "description": "In-memory datastore port 6379 is reachable from public internet interfaces.",
-                    "recommendation": "Bind Redis to 127.0.0.1, enforce ACL authentication, and block TCP/6379 at firewall ingress.",
+                    "triage_note": "Restricting TCP/22 ingress to bastion allowlist CIDRs.",
+                    "evidence": "TCP connect 22/open -> Banner response: SSH-2.0-OpenSSH_6.6.1p1 Ubuntu",
+                    "description": "Remote administrative SSH port 22 is reachable from public internet interfaces.",
+                    "recommendation": "Upgrade OpenSSH to a current supported release and restrict TCP/22 access via bastion or VPN.",
                 },
                 {
-                    "title": "Outdated OpenSSH 8.2p1 Exposed (CVE-2023-38408)",
+                    "title": "Legacy OpenSSH Version Banner Exposed (CVE-2023-38408)",
                     "severity": "high",
                     "cvss": 7.8,
                     "owasp": "A06:2021 Vulnerable and Outdated Components",
-                    "mitre_attack": "T1133 External Remote Services",
+                    "mitre_attack": "T1190 Exploit Public-Facing Application",
                     "cwe": "CWE-1395",
                     "remediation_priority": "Immediate (P1)",
                     "triage_status": "open",
                     "triage_note": None,
-                    "evidence": "TCP 22/open banner: SSH-2.0-OpenSSH_8.2p1 Ubuntu-4ubuntu0.5",
-                    "description": "Public SSH daemon advertises OpenSSH 8.2p1 subject to remote ssh-agent PKCS#11 forwarding flaws.",
-                    "recommendation": "Upgrade OpenSSH to >= 9.3p2 and restrict TCP/22 access via bastion or WireGuard VPN.",
+                    "evidence": "TCP 22/open banner: SSH-2.0-OpenSSH_6.6.1p1 Ubuntu-2ubuntu2.13",
+                    "description": "Public SSH daemon advertises a legacy OpenSSH banner.",
+                    "recommendation": "Apply OS security updates and disable unused agent forwarding directives.",
                 },
                 {
-                    "title": "GraphQL Introspection Enabled in Staging",
+                    "title": "Unencrypted HTTP Port 80 Open Without Automatic HSTS",
                     "severity": "medium",
                     "cvss": 5.3,
-                    "owasp": "A05:2021 Security Misconfiguration",
-                    "mitre_attack": "T1592 Gather Victim Host Information",
-                    "cwe": "CWE-200",
+                    "owasp": "A02:2021 Cryptographic Failures",
+                    "mitre_attack": "T1557 Adversary-in-the-Middle",
+                    "cwe": "CWE-319",
                     "remediation_priority": "Scheduled (P2)",
                     "triage_status": "open",
                     "triage_note": None,
-                    "evidence": "POST /graphql __schema query returned HTTP 200 with 42 object types.",
-                    "description": "Full API schema topology can be enumerated unauthenticated via introspection.",
-                    "recommendation": "Disable GraphQL introspection outside isolated local developer environments.",
+                    "evidence": "GET http://scanme.nmap.org -> HTTP 200 OK (no Strict-Transport-Security redirect)",
+                    "description": "Service responds over cleartext HTTP on TCP/80 without enforcing HTTPS.",
+                    "recommendation": "Configure permanent HTTP->HTTPS redirects and enable Strict-Transport-Security.",
                 },
             ],
             "logs": [
-                ("INFO", "Starting Deep profile (36 TCP ports + HTTP path discovery) on portal.nexusbank-staging.dev"),
-                ("ERROR", "Port 6379 (Redis) responded on external interface"),
-                ("WARN", "SSH banner OpenSSH_8.2p1 matched NVD advisory CVE-2023-38408"),
-                ("WARN", "GraphQL endpoint /graphql allows unauthenticated __schema introspection"),
-                ("INFO", "Assessment complete: Risk Score 82/100"),
+                ("INFO", "Starting Deep profile (36 TCP ports + HTTP path discovery) on scanme.nmap.org"),
+                ("WARN", "Port 22 (SSH) responded on external interface"),
+                ("WARN", "Port 80 (HTTP) responded without HTTPS enforcement"),
+                ("INFO", "Assessment complete: Risk Score 68/100"),
             ],
         },
         {
-            "target": "api.cloudvault-demo.io",
-            "name": "API Gateway Perimeter Check",
+            "target": "example.com",
+            "name": "Edge Domain Perimeter Baseline",
             "days_ago": 3,
-            "risk_score": 56,
+            "risk_score": 42,
             "findings": [
                 {
-                    "title": "Overly Permissive CORS Origin Reflection",
-                    "severity": "high",
-                    "cvss": 7.5,
-                    "owasp": "A01:2021 Broken Access Control",
-                    "mitre_attack": "T1557 Adversary-in-the-Middle",
-                    "cwe": "CWE-942",
+                    "title": "Missing Content-Security-Policy Response Header",
+                    "severity": "medium",
+                    "cvss": 5.3,
+                    "owasp": "A05:2021 Security Misconfiguration",
+                    "mitre_attack": "T1189 Drive-by Compromise",
+                    "cwe": "CWE-693",
                     "remediation_priority": "Immediate (P1)",
                     "triage_status": "open",
                     "triage_note": None,
-                    "evidence": "Origin: https://evil.example -> Access-Control-Allow-Origin: https://evil.example",
-                    "description": "Gateway reflects arbitrary Origin headers without allowlist validation.",
-                    "recommendation": "Validate Origin against a strict production domain allowlist before setting ACAO.",
+                    "evidence": "GET https://example.com -> Content-Security-Policy header absent",
+                    "description": "Edge HTTP response does not include a strict Content-Security-Policy header.",
+                    "recommendation": "Define default-src 'self'; object-src 'none'; frame-ancestors 'none' in edge config.",
                 },
                 {
-                    "title": "Missing DMARC Enforcement Policy (p=none)",
+                    "title": "Missing DMARC Enforcement Policy (p=reject)",
                     "severity": "medium",
                     "cvss": 4.8,
                     "owasp": "A05:2021 Security Misconfiguration",
@@ -177,29 +176,29 @@ def seed_sample_data_for_user(db: Session, user: User) -> dict[str, int]:
                     "remediation_priority": "Scheduled (P2)",
                     "triage_status": "open",
                     "triage_note": None,
-                    "evidence": "_dmarc.cloudvault-demo.io TXT -> v=DMARC1; p=none; rua=mailto:sec@cloudvault-demo.io",
+                    "evidence": "_dmarc.example.com TXT -> v=DMARC1; p=none",
                     "description": "Domain email spoofing protection is in monitor-only mode.",
                     "recommendation": "Transition DMARC TXT policy from p=none to p=quarantine and then p=reject.",
                 },
                 {
-                    "title": "Server Version Disclosure Header",
+                    "title": "Missing Referrer-Policy Header",
                     "severity": "low",
-                    "cvss": 3.7,
+                    "cvss": 3.1,
                     "owasp": "A05:2021 Security Misconfiguration",
                     "mitre_attack": "T1592 Gather Victim Host Information",
                     "cwe": "CWE-200",
                     "remediation_priority": "Backlog (P3)",
                     "triage_status": "open",
                     "triage_note": None,
-                    "evidence": "HTTP response header: Server: nginx/1.18.0 (Ubuntu)",
-                    "description": "Server header exposes exact reverse-proxy software version.",
-                    "recommendation": "Configure server_tokens off; in nginx.conf to suppress minor version banners.",
+                    "evidence": "HTTP response omits Referrer-Policy header.",
+                    "description": "Outbound navigations may leak full path context without an explicit Referrer-Policy.",
+                    "recommendation": "Set Referrer-Policy: strict-origin-when-cross-origin on edge responses.",
                 },
             ],
             "logs": [
-                ("INFO", "Resolving A/AAAA/MX/TXT records for api.cloudvault-demo.io"),
-                ("WARN", "CORS probe reflected untrusted Origin header on /v1/status"),
-                ("INFO", "TLS cipher audit passed: ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"),
+                ("INFO", "Resolving A/AAAA/MX/TXT records for example.com"),
+                ("INFO", "TLS 1.3 handshake verified cleanly on TCP/443"),
+                ("WARN", "Detected missing CSP and Referrer-Policy headers"),
                 ("INFO", "Assessment complete: 3 findings logged"),
             ],
         },
@@ -286,31 +285,31 @@ def seed_sample_data_for_user(db: Session, user: User) -> dict[str, int]:
             ],
         },
         {
-            "target": "api.cloudvault-demo.io",
-            "name": "Continuous TLS & Exposure Verification",
+            "target": "example.com",
+            "name": "Continuous TLS & Header Verification",
             "days_ago": 0,
-            "risk_score": 38,
+            "risk_score": 28,
             "findings": [
                 {
-                    "title": "Missing Rate-Limit Headers on Token Endpoint",
-                    "severity": "medium",
-                    "cvss": 5.0,
-                    "owasp": "A07:2021 Identification and Authentication Failures",
-                    "mitre_attack": "T1110 Brute Force",
-                    "cwe": "CWE-307",
-                    "remediation_priority": "Immediate (P1)",
+                    "title": "Missing Permissions-Policy Header",
+                    "severity": "low",
+                    "cvss": 3.1,
+                    "owasp": "A05:2021 Security Misconfiguration",
+                    "mitre_attack": "T1113 Screen Capture",
+                    "cwe": "CWE-16",
+                    "remediation_priority": "Scheduled (P2)",
                     "triage_status": "open",
                     "triage_note": None,
-                    "evidence": "Rapid sequential probes to /oauth/token returned no X-RateLimit-Remaining header.",
-                    "description": "Authentication endpoint lacks explicit client rate-limit telemetry headers.",
-                    "recommendation": "Apply per-IP sliding window throttling and emit Retry-After headers on 429 responses.",
+                    "evidence": "GET https://example.com -> Permissions-Policy header not returned.",
+                    "description": "Browser feature permissions are not explicitly restricted via Permissions-Policy.",
+                    "recommendation": "Set Permissions-Policy: camera=(), microphone=(), geolocation=() at the edge.",
                 },
             ],
             "logs": [
-                ("INFO", "Running automated Quick posture verification on api.cloudvault-demo.io"),
+                ("INFO", "Running automated Quick posture verification on example.com"),
                 ("INFO", "TLS 1.3 handshake verified (0 vulnerabilities on port 443)"),
-                ("WARN", "Rate-limit telemetry headers absent on token issuance endpoint"),
-                ("INFO", "Verification complete: Risk Score 38/100"),
+                ("WARN", "Permissions-Policy header absent on root response"),
+                ("INFO", "Verification complete: Risk Score 28/100"),
             ],
         },
     ]
@@ -384,9 +383,41 @@ def seed_sample_data_for_user(db: Session, user: User) -> dict[str, int]:
     }
 
 
+def _migrate_unresolvable_demo_targets(db: Session) -> None:
+    """Replace legacy unresolvable sample domains with real resolvable public targets."""
+    replacements = {
+        "portal.nexusbank-staging.dev": "scanme.nmap.org",
+        "api.cloudvault-demo.io": "example.com",
+    }
+    changed = False
+    for old_val, new_val in replacements.items():
+        legacy_targets = db.scalars(select(Target).where(Target.value == old_val)).all()
+        for legacy_target in legacy_targets:
+            existing_new = db.scalar(
+                select(Target).where(Target.owner_id == legacy_target.owner_id, Target.value == new_val)
+            )
+            if existing_new:
+                for scan in db.scalars(select(Scan).where(Scan.target_id == legacy_target.id)).all():
+                    if scan.status == ScanStatus.failed.value and old_val in (scan.current_step or ""):
+                        db.delete(scan)
+                    else:
+                        scan.target_id = existing_new.id
+                db.flush()
+                db.delete(legacy_target)
+            else:
+                legacy_target.value = new_val
+                for scan in db.scalars(select(Scan).where(Scan.target_id == legacy_target.id)).all():
+                    if scan.status == ScanStatus.failed.value and old_val in (scan.current_step or ""):
+                        db.delete(scan)
+            changed = True
+    if changed:
+        db.commit()
+
+
 def seed_demo_workspace_if_needed(session_factory: sessionmaker) -> None:
     """Ensure the public demo operator account and sample security workspace exist on startup."""
     with session_factory() as db:
+        _migrate_unresolvable_demo_targets(db)
         user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
         if user is None:
             user = User(
