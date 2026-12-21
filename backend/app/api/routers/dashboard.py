@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -8,6 +8,7 @@ from app.models.finding import Finding
 from app.models.scan import Scan, ScanStatus
 from app.models.user import User, UserRole
 from app.schemas.dashboard import DashboardStats, TrendPoint
+from app.services.seed_service import seed_sample_data_for_user
 
 router = APIRouter()
 
@@ -78,3 +79,12 @@ def stats(current_user: User = Depends(get_current_user), db: Session = Depends(
         average_risk_score=get_average_risk(),
         historical_trend=get_historical_trend(),
     )
+
+
+@router.post("/load-sample", status_code=status.HTTP_201_CREATED)
+def load_sample_workspace(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, int]:
+    """Seed sample baseline assessments for the signed-in user if their workspace has 0 scans."""
+    return seed_sample_data_for_user(db, current_user)

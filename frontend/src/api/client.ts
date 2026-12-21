@@ -29,6 +29,7 @@ export const API_URL = isLocalOrigin
 
 const ACCESS_TOKEN_KEY = "aegis_access_token";
 const REFRESH_TOKEN_KEY = "aegis_refresh_token";
+export const DASHBOARD_CACHE_KEY = "aegis_dashboard_cache_v1";
 
 export function saveTokens(accessToken: string, refreshToken?: string | null): void {
   localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
@@ -40,6 +41,25 @@ export function saveTokens(accessToken: string, refreshToken?: string | null): v
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
+  try {
+    sessionStorage.removeItem(DASHBOARD_CACHE_KEY);
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export async function wakeBackend(timeoutMs = 35000): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const base = API_URL.replace(/\/api\/?$/, "");
+    const res = await fetch(`${base}/health`, { method: "GET", signal: controller.signal });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 function getAuthHeaders(): HeadersInit {
@@ -315,5 +335,15 @@ export async function generateExportReport(
 ): Promise<{ id: number; format: string; content: string }> {
   const res = await authFetch(`${API_URL}/reports/${scanId}/${format}`, { method: "POST" });
   if (!res.ok) throw new Error(await extractErrorMessage(res, `Failed to generate ${format.toUpperCase()} report`));
+  return res.json();
+}
+
+export async function loadSampleWorkspace(): Promise<{
+  targets_created: number;
+  scans_created: number;
+  findings_created: number;
+}> {
+  const res = await authFetch(`${API_URL}/dashboard/load-sample`, { method: "POST" });
+  if (!res.ok) throw new Error(await extractErrorMessage(res, "Failed to load sample workspace"));
   return res.json();
 }

@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import { loginUser, registerUser } from "../api/client";
+import { loginUser, registerUser, wakeBackend } from "../api/client";
 import { PasswordChecklist, isPasswordStrong } from "../components/PasswordChecklist";
 import { BrandLogo } from "../components/BrandLogo";
 import {
@@ -19,6 +19,7 @@ import {
   Shield,
   CheckCircle2,
   AlertCircle,
+  Sparkles,
 } from "lucide-react";
 
 const CAPABILITIES = [
@@ -58,6 +59,18 @@ export function Auth() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [slowWarmupNotice, setSlowWarmupNotice] = useState(false);
+  const [engineStatus, setEngineStatus] = useState<"waking" | "ready" | "offline">("waking");
+
+  useEffect(() => {
+    let active = true;
+    wakeBackend().then((ok) => {
+      if (active) setEngineStatus(ok ? "ready" : "offline");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const switchMode = (loginMode: boolean) => {
     setIsLogin(loginMode);
@@ -83,6 +96,8 @@ export function Auth() {
     }
 
     setLoading(true);
+    setSlowWarmupNotice(false);
+    const warmupTimer = window.setTimeout(() => setSlowWarmupNotice(true), 3200);
     try {
       if (!isLogin) {
         await registerUser(email.trim(), fullName.trim(), password);
@@ -92,6 +107,30 @@ export function Auth() {
     } catch (err: any) {
       setError(err?.message || "Unable to connect to authentication server");
     } finally {
+      window.clearTimeout(warmupTimer);
+      setSlowWarmupNotice(false);
+      setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    const demoEmail = "demo@aegissec.com";
+    const demoPass = "DemoPass123!";
+    setIsLogin(true);
+    setEmail(demoEmail);
+    setPassword(demoPass);
+    setError("");
+    setLoading(true);
+    setSlowWarmupNotice(false);
+    const warmupTimer = window.setTimeout(() => setSlowWarmupNotice(true), 3200);
+    try {
+      const tokens = await loginUser(demoEmail, demoPass);
+      login(tokens.access_token, tokens.refresh_token);
+    } catch (err: any) {
+      setError(err?.message || "Demo workspace login failed. Cloud backend may still be starting up.");
+    } finally {
+      window.clearTimeout(warmupTimer);
+      setSlowWarmupNotice(false);
       setLoading(false);
     }
   };
@@ -348,7 +387,7 @@ export function Auth() {
                 {loading ? (
                   <>
                     <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Authenticating...
+                    {slowWarmupNotice ? "Waking Cloud Server..." : "Authenticating..."}
                   </>
                 ) : (
                   <>
@@ -357,6 +396,45 @@ export function Auth() {
                   </>
                 )}
               </button>
+
+              {slowWarmupNotice && (
+                <p className="text-[11px] text-center text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 rounded-lg px-3 py-2">
+                  Cloud API cold start in progress (~20s on free tier). Signing you in automatically...
+                </p>
+              )}
+
+              {isLogin && (
+                <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80 space-y-2">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleDemoLogin}
+                    className="btn-secondary w-full py-2 text-xs justify-center"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                    <span>Explore Demo Workspace (Pre-populated Data)</span>
+                  </button>
+                  <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 px-0.5">
+                    <span>demo@aegissec.com</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          engineStatus === "ready"
+                            ? "bg-emerald-500"
+                            : engineStatus === "waking"
+                            ? "bg-amber-500 animate-pulse"
+                            : "bg-red-500"
+                        }`}
+                      />
+                      {engineStatus === "ready"
+                        ? "Engine Online"
+                        : engineStatus === "waking"
+                        ? "Warming Engine..."
+                        : "Engine Offline"}
+                    </span>
+                  </div>
+                </div>
+              )}
             </form>
           </div>
         </div>

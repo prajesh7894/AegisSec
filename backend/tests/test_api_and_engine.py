@@ -533,3 +533,42 @@ def test_cve_banner_lookup_and_target_stats(tmp_path: Path) -> None:
     assert len(targets) == 1
     assert targets[0]["scan_count"] == 1
     assert targets[0]["latest_risk_score"] == 48
+
+
+def test_load_sample_workspace_is_idempotent(tmp_path: Path) -> None:
+    db_file = tmp_path / "sample_seed.db"
+    engine = create_engine(f"sqlite:///{db_file}", connect_args={"check_same_thread": False})
+    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    Base.metadata.create_all(bind=engine)
+    app = create_app()
+
+    def override_get_db():
+        db = TestingSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    client = TestClient(app)
+
+    client.post(
+        "/api/auth/register",
+        json={"email": "empty@example.com", "full_name": "Empty Operator", "password": "SamplePass123!"},
+    )
+    token = client.post("/api/auth/login", json={"email": "empty@example.com", "password": "SamplePass123!"}).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first_res = client.post("/api/dashboard/load-sample", headers=headers)
+    assert first_res.status_code == 201
+    first_data = first_res.json()
+    assert first_data["targets_created"] == 4
+    assert first_data["scans_created"] == 6
+    assert first_data["findings_created"] >= 10
+
+    stats = client.get("/api/dashboard", headers=headers).json()
+    assert stats["total_scans"] == 6
+
+    second_res = client.post("/api/dashboard/load-sample", headers=headers)
+    assert second_res.status_code == 201
+    assert second_res.json()["scans_created"] == 0

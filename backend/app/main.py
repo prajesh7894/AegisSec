@@ -1,4 +1,5 @@
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,7 +9,8 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import InMemoryRateLimitMiddleware
 import app.models  # noqa: F401 - ensure all models register before create_all
-from app.db.session import Base, engine
+from app.db.session import Base, SessionLocal, engine, ensure_schema_columns
+from app.services.seed_service import seed_demo_workspace_if_needed
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +18,9 @@ logger = logging.getLogger(__name__)
 def create_app() -> FastAPI:
     configure_logging()
     Base.metadata.create_all(bind=engine)
+    ensure_schema_columns(engine)
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        seed_demo_workspace_if_needed(SessionLocal)
 
     if settings.environment == "production" and settings.jwt_secret_key == "change-me-in-production":
         logger.warning("Running in production with the default jwt_secret_key; set JWT_SECRET_KEY in environment.")

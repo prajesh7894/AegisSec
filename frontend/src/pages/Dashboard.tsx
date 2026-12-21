@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { createScan, cancelScan, fetchScans, fetchTargets, API_URL } from "../api/client";
+import { createScan, cancelScan, fetchScans, fetchTargets, loadSampleWorkspace, API_URL } from "../api/client";
 import type { ScanLog, ScanProfile, ScanSummary, TargetItem } from "../types/api";
 
 const RiskTrendChart = lazy(() => import("../components/RiskTrendChart"));
@@ -75,6 +75,26 @@ export function Dashboard() {
   const [recentScans, setRecentScans] = useState<ScanSummary[]>([]);
   const [liveScan, setLiveScan] = useState<LiveScanState | null>(null);
   const [copiedLogs, setCopiedLogs] = useState(false);
+  const [seedingSample, setSeedingSample] = useState(false);
+
+  const handleLoadSample = async () => {
+    setSeedingSample(true);
+    setActionError("");
+    try {
+      const res = await loadSampleWorkspace();
+      notify(
+        res.scans_created > 0
+          ? `Loaded ${res.scans_created} sample assessments & ${res.findings_created} findings`
+          : "Sample data already available",
+        "success"
+      );
+      await Promise.all([refreshStats(), loadSidebarAndRecent()]);
+    } catch (err: any) {
+      setActionError(err?.message || "Failed to load sample workspace");
+    } finally {
+      setSeedingSample(false);
+    }
+  };
 
   const ws = useRef<WebSocket | null>(null);
   const logContainerRef = useRef<HTMLDivElement | null>(null);
@@ -634,8 +654,19 @@ export function Dashboard() {
               </button>
             </div>
             {recentScans.length === 0 ? (
-              <div className="p-10 text-center text-xs text-zinc-500">
-                No assessments run yet. Use the Launch Assessment panel to start your first scan.
+              <div className="p-8 text-center space-y-3">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  No assessments run yet. Launch a real scan from the panel or load baseline sample assessments to explore the workspace.
+                </p>
+                <button
+                  type="button"
+                  disabled={seedingSample}
+                  onClick={handleLoadSample}
+                  className="btn-secondary inline-flex"
+                >
+                  <Zap className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                  <span>{seedingSample ? "Loading Sample Data..." : "Load Sample Assessments"}</span>
+                </button>
               </div>
             ) : (
               <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/80">

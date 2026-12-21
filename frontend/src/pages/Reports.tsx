@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
   deleteScan,
@@ -7,6 +8,7 @@ import {
   fetchScanDetail,
   fetchScans,
   generateExportReport,
+  loadSampleWorkspace,
   triageFinding,
 } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -104,6 +106,7 @@ export function Reports() {
     persistentFindings: Finding[];
   } | null>(null);
   const [comparing, setComparing] = useState(false);
+  const [seedingSample, setSeedingSample] = useState(false);
 
   const { notify } = useToast();
 
@@ -139,6 +142,25 @@ export function Reports() {
       setErrorMsg(err?.message || "Failed to load scan reports");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleLoadSample() {
+    setSeedingSample(true);
+    setErrorMsg("");
+    try {
+      const res = await loadSampleWorkspace();
+      notify(
+        res.scans_created > 0
+          ? `Loaded ${res.scans_created} sample assessments & ${res.findings_created} findings`
+          : "Sample data already available",
+        "success"
+      );
+      await loadScans();
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to load sample assessments");
+    } finally {
+      setSeedingSample(false);
     }
   }
 
@@ -606,14 +628,27 @@ export function Reports() {
         {/* Mobile Assessment Card List (< md) */}
         <div className="md:hidden divide-y divide-zinc-200/70 dark:divide-zinc-800/80">
           {filteredScans.length === 0 ? (
-            <div className="py-12 px-4 text-center">
-              <FileWarning className="h-8 w-8 text-zinc-300 dark:text-zinc-700 mx-auto mb-2" />
-              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No reports found</p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                {scans.length === 0
-                  ? "Run your first assessment from the Overview dashboard."
-                  : "Try clearing your search or status filter."}
-              </p>
+            <div className="py-12 px-4 text-center space-y-3">
+              <FileWarning className="h-8 w-8 text-zinc-300 dark:text-zinc-700 mx-auto" />
+              <div>
+                <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No reports found</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                  {scans.length === 0
+                    ? "Run your first assessment from the Overview dashboard or load sample data."
+                    : "Try clearing your search or status filter."}
+                </p>
+              </div>
+              {scans.length === 0 && (
+                <button
+                  type="button"
+                  disabled={seedingSample}
+                  onClick={handleLoadSample}
+                  className="btn-secondary inline-flex"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${seedingSample ? "animate-spin" : ""}`} />
+                  <span>{seedingSample ? "Loading Sample Data..." : "Load Sample Reports"}</span>
+                </button>
+              )}
             </div>
           ) : (
             filteredScans.map((scan) => (
@@ -818,14 +853,27 @@ export function Reports() {
               ))}
               {filteredScans.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-16 text-center">
+                  <td colSpan={6} className="py-16 text-center space-y-3">
                     <FileWarning className="h-8 w-8 text-zinc-300 dark:text-zinc-700 mx-auto mb-2" />
                     <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No reports found</p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
                       {scans.length === 0
-                        ? "Run your first assessment from the Overview dashboard."
+                        ? "Run your first assessment from the Overview dashboard or load sample data."
                         : "Try clearing your search or status filter."}
                     </p>
+                    {scans.length === 0 && (
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          disabled={seedingSample}
+                          onClick={handleLoadSample}
+                          className="btn-secondary inline-flex"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${seedingSample ? "animate-spin" : ""}`} />
+                          <span>{seedingSample ? "Loading Sample Data..." : "Load Sample Reports"}</span>
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               )}
@@ -835,11 +883,12 @@ export function Reports() {
       </div>
 
       {/* 3-Tab Executive Report Modal */}
-      {(selectedScan || detailLoading) && (
-        <div
-          onClick={closeModal}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/65 backdrop-blur-sm p-2 sm:p-6"
-        >
+      {(selectedScan || detailLoading) &&
+        createPortal(
+          <div
+            onClick={closeModal}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/65 backdrop-blur-sm p-2 sm:p-6"
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="surface-card animate-page-in relative w-full max-w-4xl max-h-[94dvh] sm:max-h-[92vh] overflow-hidden rounded-2xl shadow-2xl flex flex-col"
@@ -1072,8 +1121,8 @@ export function Reports() {
                                 isResolved ? "opacity-65" : ""
                               }`}
                             >
-                              <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div className="min-w-0 flex-1">
+                              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                                <div className="min-w-0 w-full sm:flex-1">
                                   <h5
                                     className={`text-sm font-semibold text-zinc-900 dark:text-zinc-100 ${
                                       isResolved ? "line-through" : ""
@@ -1225,7 +1274,7 @@ export function Reports() {
                                       )}
                                     </button>
                                   </div>
-                                  <pre className="p-3 text-xs font-mono text-emerald-300 overflow-x-auto">{snippet.code}</pre>
+                                  <pre className="p-3 text-xs font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap break-words">{snippet.code}</pre>
                                 </div>
                               )}
                             </div>
@@ -1296,15 +1345,17 @@ export function Reports() {
               )
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Baseline Comparison Modal */}
-      {comparison && (
-        <div
-          onClick={() => setComparison(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/65 backdrop-blur-sm p-4"
-        >
+      {comparison &&
+        createPortal(
+          <div
+            onClick={() => setComparison(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/65 backdrop-blur-sm p-4"
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="surface-card animate-page-in relative w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-2xl shadow-2xl flex flex-col"
@@ -1419,7 +1470,8 @@ export function Reports() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <ConfirmDialog
